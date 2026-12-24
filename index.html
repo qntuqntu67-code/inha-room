@@ -19,6 +19,13 @@ td.b{background:var(--busy)}
 td.n{box-shadow:inset 3px 0 #e5484d}
 button{border:0;border-radius:20px;padding:8px 16px;margin-right:6px;background:var(--card);color:var(--tx)}
 button.on{background:var(--busy);color:var(--bg)}
+ @media(min-width:800px){
+  body{max-width:1100px;margin:0 auto;padding:24px}
+  h1{font-size:26px}
+  table{font-size:14px}
+  td{height:34px}
+  button{cursor:pointer}
+}
 </style>
 </head>
 <body>
@@ -54,8 +61,10 @@ function show() {
   for (let i = 9; i < 22; i++) h += "<th colspan=2>" + i + "</th>";
   h += "</tr>";
   for (const r of rooms) {
-    h += "<tr><th>" + r.name + "</th>";
-    h += r.slots === null ? "<th colspan=26>조회 실패</th>"
+   h += r.slots === null ? "<th colspan=26>조회 실패</th>"
+  : [...r.slots].map((c, i) => '<td title="' + (9 + Math.floor(i / 2)) + (i % 2 ? ":30" : ":00")
+      + (c === "1" ? " 예약됨" : " 비어 있음")
+      + '" class="' + (c === "1" ? "b" : "") + (i === now ? " n" : "") + '"></td>').join("");
       : [...r.slots].map((c, i) => '<td class="' + (c === "1" ? "b" : "") + (i === now ? " n" : "") + '"></td>').join("");
     h += "</tr>";
   }
