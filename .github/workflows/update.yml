@@ -21,7 +21,7 @@ jobs:
       - run: ./room.exe
         shell: bash
       - run: |
-          grep -q '"slots":"' data.js
+          grep -q '"days":{"' data.js
           mkdir site
           cp index.html data.js site/
         shell: bash
