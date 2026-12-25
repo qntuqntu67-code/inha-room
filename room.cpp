@@ -31,10 +31,8 @@ string fetch(const string& code) {
 
 int toMin(const string& t) { return stoi(t.substr(0, 2)) * 60 + stoi(t.substr(2)); }
 
-// 30분 단위 26칸: '1' 예약, '0' 비어 있음. 조회 실패면 null
-string getSlots(const string& code, const string& date) {
-    string html = fetch(code);
-    if (html.find("<table") == string::npos) return "null";
+// 30분 단위 26칸: '1' 예약, '0' 비어 있음
+string getSlots(const string& html, const string& date) {
     string slots(26, '0');
     regex re(R"((\d{8})\s*~\s*(\d{8})\s+(\d{4})\s*~\s*(\d{4}))");
     for (sregex_iterator it(html.begin(), html.end(), re), end; it != end; ++it) {
@@ -68,7 +66,23 @@ int main() {
     auto add = [&](const string& name, const string& code) {
         if (!first) f << ",";
         first = false;
-        f << "\n{\"name\":\"" << name << "\",\"slots\":" << getSlots(code, date) << "}";
+        f << "\n{\"name\":\"" << name << "\",\"days\":";
+        string html = fetch(code);
+        if (html.find("<table") == string::npos) f << "null";
+        else {
+            f << "{";
+            for (int i = 0; i < 31; i++) {
+                tm d = t;
+                d.tm_mday += i;
+                d.tm_hour = 12;
+                mktime(&d);
+                char day[9];
+                strftime(day, sizeof(day), "%Y%m%d", &d);
+                f << (i ? "," : "") << "\"" << day << "\":" << getSlots(html, day);
+            }
+            f << "}";
+        }
+        f << "}";
         cout << name << " 완료\n";
         };
 
