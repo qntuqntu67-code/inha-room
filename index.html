@@ -6,41 +6,62 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>인하 스터디룸 현황판</title>
 <style>
-:root{--bg:#f6f7f9;--card:#fff;--tx:#16202c;--free:#dcefe3;--busy:#1f5aa6;color-scheme:light dark}
-@media(prefers-color-scheme:dark){:root{--bg:#10141a;--card:#1a212b;--tx:#e8edf3;--free:#21372c;--busy:#6ea8f0}}
-body{margin:0;padding:12px;background:var(--bg);color:var(--tx);font-family:system-ui,sans-serif}
-h1{font-size:20px;margin:0 0 4px}
-p{font-size:13px}
-.wrap{overflow-x:auto;background:var(--card);border-radius:12px;padding:8px}
-table{border-collapse:separate;border-spacing:1px 3px;font-size:12px;width:100%}
-th{white-space:nowrap;text-align:left;font-weight:500}
-td{min-width:10px;height:26px;background:var(--free)}
-td.b{background:var(--busy)}
-td.n{box-shadow:inset 3px 0 #e5484d}
-button{border:0;border-radius:20px;padding:8px 16px;margin-right:6px;background:var(--card);color:var(--tx)}
-button.on{background:var(--busy);color:var(--bg)}
- @media(min-width:800px){
-  body{max-width:1100px;margin:0 auto;padding:24px}
-  h1{font-size:26px}
-  table{font-size:14px}
-  td{height:34px}
-  button{cursor:pointer}
-}
+:root{--bg:#eef2f7;--card:#fff;--tx:#0f1f38;--sub:#56657d;--line:#dde4ee;--navy:#073b7a;--busy:#1f5aa6;--free:#e3ebf6;--ok:#0f6b3c;--okbg:#dcf3e5;--now:#e8710a;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#0d121a;--card:#171f2b;--tx:#e8eef7;--sub:#9eacc2;--line:#2a3546;--navy:#123a6b;--busy:#6ea8f0;--free:#263245;--ok:#8fe0b0;--okbg:#173626;--now:#ffa23e}}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1100px;padding:20px 14px;background:var(--bg);color:var(--tx);font-family:"Pretendard",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+h1{font-size:22px;margin:0}
+#info{margin:4px 0 14px;font-size:12px;color:var(--sub)}
+.hero{background:var(--navy);color:#fff;border-radius:20px;padding:18px 20px}
+#free{font-size:26px;font-weight:700}
+#names{font-size:13px;margin:4px 0 14px;line-height:1.5}
+.go{display:block;background:#fff;color:#073b7a;text-align:center;padding:13px;border-radius:12px;font-weight:700;text-decoration:none}
+.hero small{display:block;margin-top:8px;font-size:11px;opacity:.85}
+.tabs{display:flex;gap:4px;margin:14px 0;padding:4px;border-radius:14px;background:var(--line)}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+.tabs button{flex:1;height:40px;border-radius:11px;background:none}
+.tabs button.on{background:var(--card);font-weight:700}
+#list{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr))}
+.room{background:var(--card);border-radius:16px;padding:14px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.top b{font-size:16px;white-space:nowrap}
+.st{font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px;background:var(--line);color:var(--sub)}
+.st.ok{background:var(--okbg);color:var(--ok)}
+.axis{position:relative;height:14px;margin:12px 7px 3px;font-size:10px;color:var(--sub)}
+.axis span{position:absolute;transform:translateX(-50%)}
+.bar{position:relative;display:flex;height:30px;margin:0 7px}
+.bar button{flex:1;padding:0;background:var(--free);border-left:1px solid var(--card)}
+.bar button:nth-child(odd){border-left:3px solid var(--card)}
+.bar button.b{background:var(--busy)}
+.bar button.sel{outline:2px solid var(--tx);z-index:1}
+.bar i{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--now);pointer-events:none}
+.book{font-size:13px;margin-top:10px;line-height:1.6}
+.pick{font-size:13px;font-weight:700}
+.legend{font-size:12px;color:var(--sub);line-height:1.6}
 </style>
 </head>
 <body>
 <h1>인하 스터디룸 현황판</h1>
 <p id="info">data.js를 찾을 수 없어요. index.html과 같은 폴더에 있는지 확인하세요.</p>
-<div><button>전체</button><button>해동</button><button>인문</button></div>
-<p id="free"></p>
- <p>
-  <a href="http://portal.inha.ac.kr" target="_blank" rel="noopener">인하포털에서 예약하기 →</a><br>
-  <small>로그인 후: 학사행정(INS) → 시설 → 온라인 시설 예약</small>
-</p>
-<div class="wrap"><table id="t"></table></div>
+<div class="hero">
+  <div id="free">빈 방 확인 중</div>
+  <div id="names"></div>
+  <a class="go" href="http://portal.inha.ac.kr" target="_blank" rel="noopener">인하포털에서 예약하기</a>
+  <small>로그인 후 학사행정(INS) → 시설 → 온라인 시설 예약</small>
+</div>
+<div class="tabs"><button>전체</button><button>해동</button><button>인문</button></div>
+<div id="list"></div>
+<p class="legend">진한 칸은 예약됨, 연한 칸은 비어 있음, 주황 선은 현재 시각이에요. 한 칸은 30분이고, 누르면 정확한 시간이 나와요.</p>
 <script src="data.js"></script>
 <script>
-const btns = document.querySelectorAll("button");
+const btns = document.querySelectorAll(".tabs button");
+const time = i => String(Math.floor((540 + i * 30) / 60)).padStart(2, "0") + ":" + (i % 2 ? "30" : "00");
+const dur = m => (m >= 60 ? Math.floor(m / 60) + "시간 " : "") + (m % 60 ? m % 60 + "분" : "");
+function booked(s) {
+  const out = [];
+  for (const m of s.matchAll(/1+/g)) out.push(time(m.index) + "–" + time(m.index + m[0].length));
+  return out;
+}
 function show() {
   if (typeof DATA === "undefined") return;
   const pick = decodeURIComponent(location.hash.slice(1)) || "전체";
@@ -48,28 +69,47 @@ function show() {
   const d = new Date();
   const today = "" + d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0");
   const min = d.getHours() * 60 + d.getMinutes();
-  const now = DATA.date === today && min >= 540 && min < 1320 ? Math.floor((min - 540) / 30) : -1;
+  const isToday = DATA.date === today;
+  const now = isToday && min >= 540 && min < 1320 ? Math.floor((min - 540) / 30) : -1;
   const rooms = DATA.rooms.filter(r => pick === "전체" || r.name.startsWith(pick));
 
-  info.textContent = DATA.date + " · " + DATA.updated + " 기준 · 진한 칸은 예약됨, 빨간 선은 현재 시간대";
+  info.textContent = DATA.date.replace(/(\d{4})(\d\d)(\d\d)/, "$1년 $2월 $3일") + " 예약 현황, " + DATA.updated + "에 갱신";
   const empty = rooms.filter(r => r.slots && r.slots[now] === "0").map(r => r.name);
-  free.textContent = DATA.date !== today ? "오늘 데이터가 아니에요. room.cpp를 다시 실행하세요."
-    : now < 0 ? "지금은 표시 시간(9~22시) 밖이에요."
-    : "지금 빈 방 " + empty.length + "개: " + (empty.join(", ") || "없음");
+  free.textContent = !isToday ? "오늘 데이터가 아니에요" : now < 0 ? "표시 시간(09:00–22:00) 밖이에요" : "지금 빈 방 " + empty.length + "개";
+  names.textContent = !isToday ? "자동 갱신이 됐는지 확인하세요." : now < 0 ? "" : empty.join(", ") || "모든 방이 예약 중이거나 조회되지 않았어요.";
 
-  let h = "<tr><th></th>";
-  for (let i = 9; i < 22; i++) h += "<th colspan=2>" + i + "</th>";
-  h += "</tr>";
-  for (const r of rooms) {
-    h += "<tr><th>" + r.name + "</th>";
-    h += r.slots === null ? "<th colspan=26>조회 실패</th>"
-      : [...r.slots].map((c, i) => '<td title="' + (9 + Math.floor(i / 2)) + (i % 2 ? ":30" : ":00")
-          + (c === "1" ? " 예약됨" : " 비어 있음")
-          + '" class="' + (c === "1" ? "b" : "") + (i === now ? " n" : "") + '"></td>').join("");
-    h += "</tr>";
-  }
-  t.innerHTML = h;
+  let axis = "";
+  for (let h = 9; h <= 22; h++) axis += '<span style="left:' + (h - 9) / 13 * 100 + '%">' + h + "</span>";
+
+  list.innerHTML = rooms.map(r => {
+    const s = r.slots;
+    if (!s) return '<div class="room"><div class="top"><b>' + r.name + '</b><span class="st">조회 실패</span></div></div>';
+    let st = "", ok = false;
+    if (now >= 0) {
+      ok = s[now] === "0";
+      let e = now;
+      while (e < 26 && s[e] === s[now]) e++;
+      const left = dur(540 + e * 30 - min);
+      st = ok ? time(e) + "까지 비어 있음 (" + left + ")" : e < 26 ? time(e) + "부터 가능 (" + left + " 뒤)" : "마감까지 예약됨";
+    }
+    const cells = [...s].map((c, i) => {
+      const label = time(i) + "–" + time(i + 1) + (c === "1" ? " 예약됨" : " 비어 있음");
+      return '<button class="' + (c === "1" ? "b" : "") + '" aria-label="' + label + '" title="' + label + '"></button>';
+    }).join("");
+    const line = now >= 0 ? '<i style="left:' + (min - 540) / 780 * 100 + '%"></i>' : "";
+    return '<div class="room"><div class="top"><b>' + r.name + "</b>" + (st ? '<span class="st' + (ok ? " ok" : "") + '">' + st + "</span>" : "") +
+      '</div><div class="axis">' + axis + '</div><div class="bar">' + cells + line +
+      '</div><div class="book">' + (booked(s).length ? "예약 " + booked(s).join(", ") : "예약 없음") +
+      '</div><div class="pick" aria-live="polite"></div></div>';
+  }).join("");
 }
+list.onclick = e => {
+  if (!e.target.matches(".bar button")) return;
+  list.querySelectorAll(".sel").forEach(x => x.classList.remove("sel"));
+  list.querySelectorAll(".pick").forEach(x => x.textContent = "");
+  e.target.classList.add("sel");
+  e.target.closest(".room").querySelector(".pick").textContent = e.target.title;
+};
 btns.forEach(x => x.onclick = () => { location.hash = x.textContent; });
 onhashchange = show;
 show();
