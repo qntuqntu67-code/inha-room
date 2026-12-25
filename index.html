@@ -37,6 +37,9 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
 .bar i{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--now);pointer-events:none}
 .book{font-size:13px;margin-top:10px;line-height:1.6}
 .pick{font-size:13px;font-weight:700}
+#cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;max-width:420px;margin:0 auto 14px;text-align:center;font-size:12px}
+#cal button{height:40px;border-radius:10px;background:var(--card)}
+#cal button.on{background:var(--busy);color:var(--bg);font-weight:700}
 .legend{font-size:12px;color:var(--sub);line-height:1.6}
 </style>
 </head>
@@ -50,6 +53,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
   <small>로그인 후 학사행정(INS) → 시설 → 온라인 시설 예약</small>
 </div>
 <div class="tabs"><button>전체</button><button>해동</button><button>인문</button></div>
+<div id="cal"></div>
 <div id="list"></div>
 <p class="legend">진한 칸은 예약됨, 연한 칸은 비어 있음, 주황 선은 현재 시각이에요. 한 칸은 30분이고, 누르면 정확한 시간이 나와요.</p>
 <script src="data.js"></script>
@@ -62,6 +66,8 @@ function booked(s) {
   for (const m of s.matchAll(/1+/g)) out.push(time(m.index) + "–" + time(m.index + m[0].length));
   return out;
 }
+let chosen = "";
+try { chosen = sessionStorage.getItem("day") || ""; } catch (e) {}
 function show() {
   if (typeof DATA === "undefined") return;
   const pick = decodeURIComponent(location.hash.slice(1)) || "전체";
@@ -69,14 +75,22 @@ function show() {
   const d = new Date();
   const today = "" + d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0");
   const min = d.getHours() * 60 + d.getMinutes();
-  const isToday = DATA.date === today;
+  const dates = [...new Set(DATA.rooms.flatMap(r => Object.keys(r.days || {})))].sort().filter(x => x >= today);
+  const day = dates.includes(chosen) ? chosen : dates[0] || DATA.date;
+  const isToday = day === today;
+  const toDate = x => new Date(+x.slice(0, 4), x.slice(4, 6) - 1, +x.slice(6));
+  cal.innerHTML = [..."일월화수목금토"].map(w => "<b>" + w + "</b>").join("") +
+    (dates.length ? "<span></span>".repeat(toDate(dates[0]).getDay()) : "") +
+    dates.map(x => '<button data-day="' + x + '" class="' + (x === day ? "on" : "") + '">' +
+      (x === dates[0] || x.endsWith("01") ? +x.slice(4, 6) + "/" : "") + +x.slice(6) + "</button>").join("");
   const now = isToday && min >= 540 && min < 1320 ? Math.floor((min - 540) / 30) : -1;
-  const rooms = DATA.rooms.filter(r => pick === "전체" || r.name.startsWith(pick));
+  const rooms = DATA.rooms.filter(r => pick === "전체" || r.name.startsWith(pick))
+    .map(r => ({ name: r.name, slots: r.days ? r.days[day] || null : null }));
 
-  info.textContent = DATA.date.replace(/(\d{4})(\d\d)(\d\d)/, "$1년 $2월 $3일") + " 예약 현황, " + DATA.updated + "에 갱신";
+  info.textContent = day.replace(/(\d{4})(\d\d)(\d\d)/, "$1년 $2월 $3일") + " 예약 현황, " + DATA.updated + "에 갱신";
   const empty = rooms.filter(r => r.slots && r.slots[now] === "0").map(r => r.name);
-  free.textContent = !isToday ? "오늘 데이터가 아니에요" : now < 0 ? "표시 시간(09:00–22:00) 밖이에요" : "지금 빈 방 " + empty.length + "개";
-  names.textContent = !isToday ? "자동 갱신이 됐는지 확인하세요." : now < 0 ? "" : empty.join(", ") || "모든 방이 예약 중이거나 조회되지 않았어요.";
+  free.textContent = !isToday ? +day.slice(4, 6) + "월 " + +day.slice(6) + "일 예약 현황" : now < 0 ? "표시 시간(09:00–22:00) 밖이에요" : "지금 빈 방 " + empty.length + "개";
+  names.textContent = !isToday ? "아래에서 방별 예약 시간을 확인하세요." : now < 0 ? "" : empty.join(", ") || "모든 방이 예약 중이거나 조회되지 않았어요.";
 
   let axis = "";
   for (let h = 9; h <= 22; h++) axis += '<span style="left:' + (h - 9) / 13 * 100 + '%">' + h + "</span>";
@@ -103,6 +117,12 @@ function show() {
       '</div><div class="pick" aria-live="polite"></div></div>';
   }).join("");
 }
+cal.onclick = e => {
+  if (!e.target.dataset.day) return;
+  chosen = e.target.dataset.day;
+  try { sessionStorage.setItem("day", chosen); } catch (err) {}
+  show();
+};
 list.onclick = e => {
   if (!e.target.matches(".bar button")) return;
   list.querySelectorAll(".sel").forEach(x => x.classList.remove("sel"));
