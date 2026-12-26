@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>인하 스터디룸 현황판</title>
 <style>
-:root{--bg:#eef2f7;--card:#fff;--tx:#0f1f38;--sub:#56657d;--line:#dde4ee;--navy:#073b7a;--busy:#1f5aa6;--free:#e3ebf6;--ok:#0f6b3c;--okbg:#dcf3e5;--now:#e8710a;color-scheme:light dark}
-@media(prefers-color-scheme:dark){:root{--bg:#0d121a;--card:#171f2b;--tx:#e8eef7;--sub:#9eacc2;--line:#2a3546;--navy:#123a6b;--busy:#6ea8f0;--free:#263245;--ok:#8fe0b0;--okbg:#173626;--now:#ffa23e}}
+:root{--bg:#eef2f7;--card:#fff;--tx:#0f1f38;--sub:#56657d;--line:#dde4ee;--navy:#073b7a;--busy:#1f5aa6;--free:#e3ebf6;--ok:#0f6b3c;--okbg:#dcf3e5;--now:#e8710a;--warn:#8a5300;--warnbg:#fdefcf;--bad:#a81f1f;--badbg:#fbe1e1;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#0d121a;--card:#171f2b;--tx:#e8eef7;--sub:#9eacc2;--line:#2a3546;--navy:#123a6b;--busy:#6ea8f0;--free:#263245;--ok:#8fe0b0;--okbg:#173626;--now:#ffa23e;--warn:#ffd27a;--warnbg:#3d2e10;--bad:#ffaaaa;--badbg:#41191c}}
 *{box-sizing:border-box}
 body{margin:0 auto;max-width:1100px;padding:20px 14px;background:var(--bg);color:var(--tx);font-family:"Pretendard",system-ui,sans-serif;font-variant-numeric:tabular-nums}
 h1{font-size:22px;margin:0}
@@ -37,9 +37,25 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
 .bar i{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--now);pointer-events:none}
 .book{font-size:13px;margin-top:10px;line-height:1.6}
 .pick{font-size:13px;font-weight:700}
-#cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;max-width:420px;margin:0 auto 14px;text-align:center;font-size:12px}
-#cal button{height:40px;border-radius:10px;background:var(--card)}
+.day{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:10px;margin-bottom:14px}
+.panel{background:var(--card);border-radius:16px;padding:14px;box-shadow:0 2px 10px rgba(7,59,122,.07)}
+.panel:empty{display:none}
+#cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;align-content:start;text-align:center;font-size:12px}
+#cal button{height:40px;border-radius:10px;background:var(--bg)}
 #cal button.on{background:var(--busy);color:var(--bg);font-weight:700}
+#sum{display:flex;flex-direction:column;gap:12px}
+.lv{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px;color:var(--sub)}
+.badge{font-size:14px;font-weight:700;padding:5px 14px;border-radius:99px;background:var(--line);color:var(--sub)}
+.badge.g{background:var(--okbg);color:var(--ok)}
+.badge.y{background:var(--warnbg);color:var(--warn)}
+.badge.r{background:var(--badbg);color:var(--bad)}
+.brief{margin:0;font-size:14px;line-height:1.6}
+.sec{border-top:1px solid var(--line);padding-top:12px}
+.sec h2{margin:0 0 8px;font-size:12px;font-weight:600;color:var(--sub)}
+.rec{display:block;width:100%;text-align:left;background:var(--bg);border-radius:10px;padding:10px 12px;margin-top:6px;font-size:13px}
+.sec p{margin:0;font-size:13px}
+.room.hl{outline:3px solid var(--now)}
+@media(max-width:760px){.day{grid-template-columns:minmax(0,1fr)}}
 .legend{font-size:12px;color:var(--sub);line-height:1.6}
 </style>
 </head>
@@ -53,7 +69,10 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
   <small>로그인 후 학사행정(INS) → 시설 → 온라인 시설 예약</small>
 </div>
 <div class="tabs"><button>전체</button><button>해동</button><button>인문</button></div>
-<div id="cal"></div>
+<div class="day">
+  <div id="cal" class="panel"></div>
+  <section id="sum" class="panel" aria-label="선택 날짜 요약"></section>
+</div>
 <div id="list"></div>
 <p class="legend">진한 칸은 예약됨, 연한 칸은 비어 있음, 주황 선은 현재 시각이에요. 한 칸은 30분이고, 누르면 정확한 시간이 나와요.</p>
 <script src="data.js"></script>
@@ -65,6 +84,48 @@ function booked(s) {
   const out = [];
   for (const m of s.matchAll(/1+/g)) out.push(time(m.index) + "–" + time(m.index + m[0].length));
   return out;
+}
+// from: 계산을 시작할 칸 (오늘이면 지난 시간 제외)
+function summary(rooms, from, live) {
+  const known = rooms.filter(r => r.slots);
+  const runs = [], first = [], busy = Array(13).fill(0);
+  let total = 0, left = 0;
+  known.forEach(r => {
+    const s = r.slots;
+    let got = false;
+    for (let i = from; i < 26; i++) {
+      total++;
+      if (s[i] === "1") { busy[i >> 1]++; continue; }
+      left++;
+      if (i > from && s[i - 1] === "0") continue;
+      let e = i;
+      while (e < 26 && s[e] === "0") e++;
+      const run = { name: r.name, s: i, e: e };
+      runs.push(run);
+      if (!got) { first.push(run); got = true; }
+    }
+  });
+  const rate = total ? left / total : 0;
+  const [lv, color] = !known.length ? ["정보 없음", ""] : !total ? ["운영 종료", ""] :
+    !left ? ["마감", ""] : rate >= .5 ? ["여유", "g"] : rate >= .2 ? ["보통", "y"] : ["마감 임박", "r"];
+  const peak = busy.indexOf(Math.max(...busy));
+  const brief = !known.length ? "예약 정보를 불러오지 못했어요. 잠시 후 다시 확인해 주세요." :
+    !total ? "오늘 운영 시간이 끝났어요. 다른 날짜를 확인해 보세요." :
+    !left ? "선택한 날짜는 모두 예약되었어요. 다른 날짜나 건물 탭을 확인해 보세요." :
+    rate >= .5 ? "전반적으로 여유로워요. 원하는 시간에 편하게 예약할 수 있어요." :
+    rate >= .2 ? "예약이 가장 몰리는 시간대는 " + time(peak * 2) + "~" + time(peak * 2 + 2) + "이에요. 그 외 시간대를 노려보세요." :
+    "남은 시간대가 몇 개 없어요. 서둘러 예약하는 걸 추천해요.";
+  const len = x => x.e - x.s;
+  const top = first.sort((a, b) => a.s - b.s || len(b) - len(a)).slice(0, 2);
+  const best = runs.sort((a, b) => len(b) - len(a) || a.s - b.s)[0];
+  const recs = top.map(x => '<button class="rec" data-room="' + x.name + '"><b>' + x.name + "</b> · " +
+    (live && x.s === from ? "지금" : time(x.s)) + "~" + time(x.e) + " 가능</button>").join("");
+  const long = !best ? "없음" : "<b>" + best.name + "</b> · 최대 " + dur(len(best) * 30).trim() +
+    (len(best) > 2 ? " 연속" : " 가능") + " (" + time(best.s) + "~" + time(best.e) + ")";
+  sum.innerHTML = '<div class="lv"><span class="badge ' + color + '">' + lv + "</span>남은 시간대 " + left + "개 / 전체 " + total + "개</div>" +
+    '<p class="brief">' + brief + "</p>" +
+    '<div class="sec"><h2>' + (live ? "지금/다음 빈 방" : "가장 일찍 비는 방") + "</h2>" + (recs || "<p>없음</p>") + "</div>" +
+    '<div class="sec"><h2>연속 예약 가능 최장 시간</h2><p>' + long + "</p></div>";
 }
 let chosen = "";
 try { chosen = sessionStorage.getItem("day") || ""; } catch (e) {}
@@ -92,12 +153,14 @@ function show() {
   free.textContent = !isToday ? +day.slice(4, 6) + "월 " + +day.slice(6) + "일 예약 현황" : now < 0 ? "표시 시간(09:00–22:00) 밖이에요" : "지금 빈 방 " + empty.length + "개";
   names.textContent = !isToday ? "아래에서 방별 예약 시간을 확인하세요." : now < 0 ? "" : empty.join(", ") || "모든 방이 예약 중이거나 조회되지 않았어요.";
 
+  summary(rooms, isToday ? Math.min(26, Math.max(0, Math.floor((min - 540) / 30))) : 0, now >= 0);
+
   let axis = "";
   for (let h = 9; h <= 22; h++) axis += '<span style="left:' + (h - 9) / 13 * 100 + '%">' + h + "</span>";
 
   list.innerHTML = rooms.map(r => {
     const s = r.slots;
-    if (!s) return '<div class="room"><div class="top"><b>' + r.name + '</b><span class="st">조회 실패</span></div></div>';
+    if (!s) return '<div class="room" data-name="' + r.name + '"><div class="top"><b>' + r.name + '</b><span class="st">조회 실패</span></div></div>';
     let st = "", ok = false;
     if (now >= 0) {
       ok = s[now] === "0";
@@ -111,7 +174,7 @@ function show() {
       return '<button class="' + (c === "1" ? "b" : "") + '" aria-label="' + label + '" title="' + label + '"></button>';
     }).join("");
     const line = now >= 0 ? '<i style="left:' + (min - 540) / 780 * 100 + '%"></i>' : "";
-    return '<div class="room"><div class="top"><b>' + r.name + "</b>" + (st ? '<span class="st' + (ok ? " ok" : "") + '">' + st + "</span>" : "") +
+    return '<div class="room" data-name="' + r.name + '"><div class="top"><b>' + r.name + "</b>" + (st ? '<span class="st' + (ok ? " ok" : "") + '">' + st + "</span>" : "") +
       '</div><div class="axis">' + axis + '</div><div class="bar">' + cells + line +
       '</div><div class="book">' + (booked(s).length ? "예약 " + booked(s).join(", ") : "예약 없음") +
       '</div><div class="pick" aria-live="polite"></div></div>';
@@ -122,6 +185,14 @@ cal.onclick = e => {
   chosen = e.target.dataset.day;
   try { sessionStorage.setItem("day", chosen); } catch (err) {}
   show();
+};
+sum.onclick = e => {
+  const b = e.target.closest(".rec");
+  if (!b) return;
+  const card = list.querySelector('[data-name="' + b.dataset.room + '"]');
+  card.scrollIntoView({ behavior: "smooth", block: "center" });
+  card.classList.add("hl");
+  setTimeout(() => card.classList.remove("hl"), 2000);
 };
 list.onclick = e => {
   if (!e.target.matches(".bar button")) return;
